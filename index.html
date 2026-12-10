@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Inthanin IT — CS Dashboard v2</title>
+<title>Inthanin IT — CS Dashboard v3</title>
 <script>
 // ══════════════════════════════════════════
 //  Chart.js v4 Self-Contained Polyfill v3
@@ -397,7 +397,12 @@ class Chart {
           ctx.fill();
           if (stacked) stackOff[li]+=v;
           this._hitAreas.push({kind:'rect',x:bX,y:bY,w:bW,h:bH,label:labels[li],value:v,dsLabel:ds.label,dsType:ds.type||this.type,col,i:li,di});
-          this._barDL(ctx,ds,v,li,bX+bW+3,bY+bH/2,'left','middle');
+          { const _hdl=ds.datalabels;
+            if(_hdl&&_hdl.anchor==='center'){
+              const _ht=_hdl.formatter?String(_hdl.formatter(v,{dataIndex:li,dataset:ds})):String(v);
+              ctx.font=`bold ${(_hdl.font&&_hdl.font.size)||10}px Sarabun,sans-serif`;
+              if(_ht&&ctx.measureText(_ht).width+6<=bW) this._barDL(ctx,ds,v,li,bX+bW/2,bY+bH/2,'center','middle');
+            } else this._barDL(ctx,ds,v,li,bX+bW+3,bY+bH/2,'left','middle'); }
         });
       });
     } else {
@@ -429,6 +434,7 @@ class Chart {
             const _dlA=_dl.anchor||'end';
             if(_dl.display){
               if(_dlA==='center'&&bH>4) this._barDL(ctx,ds,v,li,bX+bW/2,bY+bH/2,'center','middle',_dl);
+              else if(_dlA!=='center'&&_dl.rotation) this._barDL(ctx,ds,v,li,bX+bW/2,bY-3,'left','middle',_dl);
               else if(_dlA!=='center') this._barDL(ctx,ds,v,li,bX+bW/2,bY-3,'center','bottom',_dl); } }
         });
       });
@@ -524,6 +530,7 @@ class Chart {
     const lh=fs+3;
     ctx.font=`${dl.font&&dl.font.weight?dl.font.weight+' ':''}${fs}px Sarabun,sans-serif`;
     ctx.textAlign=align; ctx.textBaseline=base;
+    if (dl.rotation) { ctx.save(); ctx.translate(x,y); ctx.rotate(dl.rotation*Math.PI/180); ctx.fillText(lines.join(' '),0,0); ctx.restore(); return; }
     lines.forEach((ln,idx)=>{
       // stack upward for 'bottom' baseline (top-of-bar), downward for others
       const ly=base==='bottom'?y-(lines.length-1-idx)*lh:y+idx*lh;
@@ -684,6 +691,29 @@ header{
 .month-chip.all{background:var(--g100);border-color:var(--g200);color:var(--g700)}
 .month-chip.all.active{background:var(--red);border-color:var(--red);color:var(--wht)}
 .month-summary{font-size:11px;color:var(--g400);white-space:nowrap;margin-left:auto}
+.month-chip.preset{border-style:dashed;color:var(--g500);background:transparent}
+.month-chip.preset:hover{border-style:solid}
+.month-sep{width:1px;height:20px;background:var(--g200);margin:0 4px}
+.month-hint{font-size:11px;color:var(--g400);font-style:italic;white-space:nowrap}
+/* ── OWNER PERFORMANCE ── */
+.op-table td,.op-table th{text-align:center;white-space:nowrap}
+.op-table td:nth-child(2),.op-table th:nth-child(2){text-align:left}
+.op-table th{cursor:pointer;user-select:none}
+.op-table tfoot td{font-weight:800;background:var(--g50);border-top:2px solid var(--g200)}
+.op-owner{font-weight:800;font-size:15px}
+.op-rank{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--g100);color:var(--g600);font-weight:800;font-size:12px}
+.op-rank.r1{background:#48A23F;color:#fff}.op-rank.r2{background:#00B2A9;color:#fff}.op-rank.r3{background:#005B99;color:#fff}
+.op-pct{font-weight:800}
+.op-rate{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.op-rate.on{background:#DCFCE7;color:#16A34A}.op-rate.watch{background:#FEF3C7;color:#D97706}
+.op-rate.below{background:#FEE2E2;color:#DC2626}.op-rate.na{background:var(--g100);color:var(--g400)}
+.op-insight{background:var(--wht);border:1px solid var(--g200);border-left:4px solid #48A23F;border-radius:var(--r2);padding:14px 18px;margin-bottom:16px;box-shadow:var(--sh)}
+.op-insight h4{margin:0 0 8px;font-size:13px;color:#2D2926;text-transform:uppercase;letter-spacing:.6px}
+.op-insight ul{margin:0;padding-left:18px}.op-insight li{font-size:14px;color:#2D2926;margin:3px 0;line-height:1.5}
+.op-note{font-size:12px;color:var(--g500);margin:-6px 0 14px}
+.op-mx td{text-align:center}.op-mx td:first-child{text-align:left;font-weight:800}
+.op-mx .mx-n{font-weight:700;color:#2D2926}.op-mx .mx-p{font-size:11px;font-weight:700}
+.op-mx .mx-d{font-size:10px;font-weight:700;margin-left:3px}
 /* ── UPLOAD STATUS ── */
 /* ── MAIN ── */
 main{padding:20px 28px 40px}
@@ -934,6 +964,7 @@ tr.no-hover:hover td{background:none;cursor:default}
   <button class="tab-btn" onclick="go('sla')">🎯 SLA</button>
   <button class="tab-btn" onclick="go('category')">🗂 Issue Category</button>
   <button class="tab-btn" onclick="go('dept')">🏢 Department</button>
+  <button class="tab-btn" onclick="go('owner')">👤 Owner Performance</button>
   <button class="tab-btn" onclick="go('time')">⏱ Time Analysis</button>
   <button class="tab-btn" onclick="go('division')">👥 Division / AM</button>
   <button class="tab-btn" onclick="go('log')">📋 Case Log</button>
@@ -1059,6 +1090,69 @@ tr.no-hover:hover td{background:none;cursor:default}
         <tbody id="dept-case-tbody"></tbody></table>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- ════ TAB: OWNER PERFORMANCE ════ -->
+<div class="tab-pane" id="tab-owner">
+  <div class="sec">
+    <div class="sec-hd"><div class="bar"></div> IT Owner Performance Report <span class="cnt" id="op-period"></span></div>
+    <p class="op-note">Performance by case owner (Owner Assignment Task). SLA % = cases passing KPI ÷ SLA-rated cases (cases with SLA "Not Specified" are excluded). Rating is based on Resolve SLA: On Target ≥ 80% · Watch 60–79% · Below Target &lt; 60%. Click a row to view its cases.</p>
+    <div class="kpi-row" id="op-kpi"></div>
+    <div class="op-insight" id="op-insight"></div>
+  </div>
+  <div class="t-card" style="margin-bottom:16px">
+    <div class="t-bar"><span class="t-bar-lbl">Owner Scorecard</span></div>
+    <div class="t-wrap">
+      <table class="op-table">
+        <thead><tr>
+          <th onclick="sortOwner('rank')">Rank</th>
+          <th onclick="sortOwner('owner')">Owner</th>
+          <th onclick="sortOwner('total')">Cases</th>
+          <th onclick="sortOwner('share')">Share</th>
+          <th onclick="sortOwner('closedPct')">Closed %</th>
+          <th onclick="sortOwner('open')">Open</th>
+          <th onclick="sortOwner('avgRsp')">Avg Respond</th>
+          <th onclick="sortOwner('avgRes')">Avg Resolve</th>
+          <th onclick="sortOwner('medRes')">Median Resolve</th>
+          <th onclick="sortOwner('rspPct')">Respond SLA</th>
+          <th onclick="sortOwner('resPct')">Resolve SLA</th>
+          <th onclick="sortOwner('rated')">SLA-rated</th>
+          <th>Top Category</th>
+          <th onclick="sortOwner('resPct')">Rating</th>
+        </tr></thead>
+        <tbody id="op-tbody"></tbody>
+        <tfoot id="op-tfoot"></tfoot>
+      </table>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-hd">Case Volume by Owner</div>
+      <div class="ch ch-md" style="height:320px"><canvas id="ch-op-vol"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-hd">SLA Compliance by Owner (%)</div>
+      <div class="ch ch-md" style="height:320px"><canvas id="ch-op-sla"></canvas></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-hd">Monthly Case Trend by Owner</div>
+      <div class="ch ch-md" style="height:320px"><canvas id="ch-op-trend"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-hd">Avg Respond vs Resolve Time by Owner (Minutes)</div>
+      <div class="ch ch-md" style="height:320px"><canvas id="ch-op-time"></canvas></div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-hd">Issue Category Mix by Owner</div>
+    <div class="ch ch-md" style="height:320px"><canvas id="ch-op-cat"></canvas></div>
+  </div>
+  <div class="t-card">
+    <div class="t-bar"><span class="t-bar-lbl">Monthly Performance Matrix — Cases / Resolve SLA % (Δ vs previous month)</span></div>
+    <div class="t-wrap"><table class="op-mx"><thead id="op-mx-head"></thead><tbody id="op-mx-body"></tbody></table></div>
   </div>
 </div>
 
@@ -1198,7 +1292,6 @@ tr.no-hover:hover td{background:none;cursor:default}
         </div>
       </div>
     </div>
-  </div>
 
   <!-- ── SLA Compliance Summary ── -->
   <div class="t-card" style="margin-bottom:16px">
@@ -1279,7 +1372,7 @@ tr.no-hover:hover td{background:none;cursor:default}
 <script>
 // ══════════════════════════════════════════
 //  BUILT-IN DATA (29 cases from Excel)
-//  BUILT-IN DATA (Jun + Jul + Aug + Sep + Oct + Nov 2026 — 17255 cases)
+//  BUILT-IN DATA (Jun–Nov 2026 — 17255 cases)
 // ══════════════════════════════════════════
 
 // ══════════════════════════════════════════
@@ -1289,33 +1382,82 @@ const BUILTIN = [{"no":1,"dt":"2026-06-01","rt":"06:06","rd":"2026-06-01","rrt":
 let DATA = [];
 let CH = {};
 let deptSort = {k:'total', d:-1};
-let selectedMonth = 'all'; // 'all' or 'YYYY-MM'
+let selectedMonths = []; // [] = All Periods, otherwise ['YYYY-MM', ...] (multi-select)
+let ownerSort = {k:'rank', d:1};
 
+function getAvailableMonths() {
+  return [...new Set(DATA.map(r => r.dt ? r.dt.slice(0,7) : null).filter(Boolean))].sort();
+}
 function getViewData() {
-  return selectedMonth === 'all' ? DATA : DATA.filter(r => r.dt && r.dt.slice(0,7) === selectedMonth);
+  if (!selectedMonths.length) return DATA;
+  const s = new Set(selectedMonths);
+  return DATA.filter(r => r.dt && s.has(r.dt.slice(0,7)));
+}
+function getPeriodMonths() {
+  return selectedMonths.length ? [...selectedMonths].sort() : getAvailableMonths();
+}
+function monthLbl(m, style) {
+  const [y,mo] = m.split('-');
+  return new Date(+y, +mo-1, 1).toLocaleDateString('en-GB', {month: style || 'short', year:'numeric'});
+}
+function _mIdx(m) { const [y,mo] = m.split('-').map(Number); return y*12 + mo; }
+function getPeriodLabel(long) {
+  if (!selectedMonths.length) return 'All Periods';
+  const ms = [...selectedMonths].sort();
+  if (ms.length === 1) return monthLbl(ms[0], long ? 'long' : 'short');
+  const contiguous = ms.every((m,i) => i === 0 || _mIdx(m) - _mIdx(ms[i-1]) === 1);
+  if (contiguous) {
+    const a = monthLbl(ms[0]), b = monthLbl(ms[ms.length-1]);
+    const sameYear = ms[0].slice(0,4) === ms[ms.length-1].slice(0,4);
+    return (sameYear ? a.split(' ')[0] : a) + ' – ' + b + ` (${ms.length} months)`;
+  }
+  return ms.map(m => monthLbl(m)).join(', ');
 }
 
 function buildMonthChips() {
-  const months = [...new Set(DATA.map(r => r.dt ? r.dt.slice(0,7) : null).filter(Boolean))].sort();
+  const months = getAvailableMonths();
   const chips = document.getElementById('monthChips');
   if (!chips) return;
-  chips.innerHTML = `<button class="month-chip all ${selectedMonth==='all'?'active':''}" onclick="selectMonth('all')">All Periods</button>`
-    + months.map(m => {
-        const [y,mo] = m.split('-');
-        const label = new Date(+y, +mo-1, 1).toLocaleDateString('en-GB',{month:'short',year:'numeric'});
-        return `<button class="month-chip ${selectedMonth===m?'active':''}" onclick="selectMonth('${m}')">${label}</button>`;
-      }).join('');
+  const sel = new Set(selectedMonths);
+  // Quarter presets (only quarters that contain data)
+  const qMap = {};
+  months.forEach(m => { const [y,mo] = m.split('-').map(Number); const k = `Q${Math.ceil(mo/3)} ${y}`; (qMap[k] = qMap[k] || []).push(m); });
+  const presets = [];
+  if (months.length > 3) presets.push(['Last 3 Months', months.slice(-3)]);
+  Object.entries(qMap).forEach(([k, ms]) => { if (ms.length > 1) presets.push([k, ms]); });
+  chips.innerHTML =
+      `<button class="month-chip all ${!selectedMonths.length?'active':''}" onclick="selectMonth('all')">All Periods</button>`
+    + months.map(m => `<button class="month-chip ${sel.has(m)?'active':''}" onclick="toggleMonth('${m}')" title="Click to add / remove this month">${monthLbl(m)}</button>`).join('')
+    + (presets.length ? '<span class="month-sep"></span>' + presets.map(([lbl, ms]) =>
+        `<button class="month-chip preset" onclick="selectPreset('${ms.join(',')}')">${lbl}</button>`).join('') : '')
+    + `<span class="month-hint">Select one or more months</span>`;
   const vd = getViewData();
   const sumEl = document.getElementById('monthSummary');
-  if (sumEl) sumEl.textContent = selectedMonth === 'all'
-    ? `All ${DATA.length} cases` : `${vd.length} case${vd.length!==1?'s':''}`;
+  if (sumEl) sumEl.textContent = !selectedMonths.length
+    ? `All ${fmtN(DATA.length)} cases`
+    : `${getPeriodLabel()} · ${fmtN(vd.length)} case${vd.length!==1?'s':''}`;
 }
 
-function selectMonth(m) {
-  selectedMonth = m;
+function _applyPeriod() {
+  // Selecting every month is the same as All Periods
+  if (selectedMonths.length && selectedMonths.length === getAvailableMonths().length) selectedMonths = [];
   buildMonthChips();
   Object.values(CH).forEach(c=>c.destroy()); CH={};
   renderAll();
+}
+function selectMonth(m) {           // kept for backward compatibility: single month or 'all'
+  selectedMonths = (m === 'all') ? [] : [m];
+  _applyPeriod();
+}
+function toggleMonth(m) {
+  const i = selectedMonths.indexOf(m);
+  if (i >= 0) selectedMonths.splice(i, 1); else selectedMonths.push(m);
+  selectedMonths.sort();
+  _applyPeriod();
+}
+function selectPreset(csv) {
+  selectedMonths = csv.split(',').filter(Boolean).sort();
+  _applyPeriod();
 }
 
 // ══════════════════════════════════════════
@@ -1535,7 +1677,7 @@ function donutOpts(pos='bottom') {
 // ══════════════════════════════════════════
 //  TABS
 // ══════════════════════════════════════════
-const TABS = ['overview','sla','category','dept','time','division','log'];
+const TABS = ['overview','sla','category','dept','owner','time','division','log'];
 function go(name) {
   document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',TABS[i]===name));
   document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
@@ -1569,7 +1711,7 @@ function loadExcel(input) {
         return;
       }
       DATA = computeTimes(parsed);
-      selectedMonth = 'all';
+      selectedMonths = [];
       Object.values(CH).forEach(c => c.destroy()); CH = {};
       renderAll();
       const dateEl = document.getElementById('hDate');
@@ -1830,6 +1972,7 @@ function renderAll() {
   renderOverview();
   renderCategory();
   renderDept();
+  renderOwnerPerf();
   renderTime();
   renderDivision();
   renderSLA();
@@ -1850,10 +1993,7 @@ function renderOverview() {
   const respond = vd.filter(r=>r.respond_hrs!=null).map(r=>r.respond_hrs);
   const pClose  = pct(closed,total), pWait = pct(waiting,total);
 
-  const periodLabel = selectedMonth === 'all'
-    ? 'All Periods'
-    : new Date(+selectedMonth.split('-')[0], +selectedMonth.split('-')[1]-1, 1)
-        .toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const periodLabel = getPeriodLabel(true);
   document.getElementById('ov-period').textContent = periodLabel;
   document.getElementById('ov-kpi').innerHTML = `
     <div class="kpi hi">
@@ -2221,6 +2361,269 @@ function showDeptDetail(dept) {
 function showDeptList() {
   document.getElementById('dept-list-view').style.display='';
   document.getElementById('dept-detail-view').style.display='none';
+}
+
+
+// ══════════════════════════════════════════
+//  OWNER PERFORMANCE
+// ══════════════════════════════════════════
+const OWNER_PAL = ['#48A23F','#00B2A9','#005B99','#EA7600','#84BD00','#FFB81C','#2D2926'];
+const OWNER_UNASSIGNED = 'Unassigned';
+function ownerOf(r) {
+  const o = (r.owner || '').trim();
+  // parseRows() falls back to the department when Owner is blank → treat that as Unassigned too
+  return (!o || (r.d1 && o === r.d1)) ? OWNER_UNASSIGNED : o;
+}
+function _avgN(a) { return a.length ? a.reduce((s,v)=>s+v,0)/a.length : null; }
+function _median(a) {
+  if (!a.length) return null;
+  const s = [...a].sort((x,y)=>x-y), h = Math.floor(s.length/2);
+  return s.length % 2 ? s[h] : (s[h-1]+s[h])/2;
+}
+function _rate(p, f) { return (p+f) ? p/(p+f)*100 : null; }
+function _pctTxt(v) { return v==null ? '—' : v.toFixed(1)+'%'; }
+function _pctCol(v) { return v==null ? 'var(--g400)' : v>=80 ? '#16A34A' : v>=60 ? '#D97706' : '#DC2626'; }
+function _rating(v) {
+  if (v==null) return '<span class="op-rate na">No SLA data</span>';
+  if (v>=80) return '<span class="op-rate on">On Target</span>';
+  if (v>=60) return '<span class="op-rate watch">Watch</span>';
+  return '<span class="op-rate below">Below Target</span>';
+}
+function ownerColor(o, i) { return o === OWNER_UNASSIGNED ? '#BBBCBC' : OWNER_PAL[i % OWNER_PAL.length]; }
+
+function _ownerStatsFor(cases) {
+  let rspP=0,rspF=0,resP=0,resF=0;
+  cases.forEach(r => {
+    const a = checkRespondKPI(r), b = checkResolveKPI(r);
+    if (a==='pass') rspP++; else if (a==='fail') rspF++;
+    if (b==='pass') resP++; else if (b==='fail') resF++;
+  });
+  const res = cases.filter(r=>r.resolve_hrs!=null).map(r=>r.resolve_hrs);
+  const rsp = cases.filter(r=>r.respond_hrs!=null).map(r=>r.respond_hrs);
+  const closed = cases.filter(r=>r.status==='Closed').length;
+  return {
+    total: cases.length, closed, open: cases.length - closed,
+    closedPct: cases.length ? closed/cases.length*100 : null,
+    avgRsp: _avgN(rsp), avgRes: _avgN(res), medRes: _median(res),
+    rspPct: _rate(rspP,rspF), resPct: _rate(resP,resF),
+    rated: resP+resF, resP, resF, rspP, rspF
+  };
+}
+
+function getOwnerStats() {
+  const vd = getViewData();
+  const map = {};
+  vd.forEach(r => { const o = ownerOf(r); (map[o] = map[o] || []).push(r); });
+  const total = vd.length;
+  const stats = Object.entries(map).map(([owner, cases]) => {
+    const s = _ownerStatsFor(cases);
+    const cc = {}; cases.forEach(r => { cc[r.cat||'—'] = (cc[r.cat||'—']||0)+1; });
+    const topCat = Object.entries(cc).sort((a,b)=>b[1]-a[1])[0];
+    return {owner, cases, ...s, share: total ? s.total/total*100 : 0,
+            topCat: topCat ? topCat[0] : '—', topCatPct: topCat ? topCat[1]/s.total*100 : 0, catMap: cc};
+  });
+  // Rank assigned owners by Resolve SLA % (then Respond SLA %, then volume). Unassigned is not ranked.
+  const ranked = stats.filter(s=>s.owner!==OWNER_UNASSIGNED)
+    .sort((a,b)=>((b.resPct??-1)-(a.resPct??-1)) || ((b.rspPct??-1)-(a.rspPct??-1)) || (b.total-a.total));
+  ranked.forEach((s,i)=>s.rank=i+1);
+  stats.forEach(s=>{ if (s.rank==null) s.rank = null; });
+  // Stable owner order for charts: assigned by volume, Unassigned last
+  const order = stats.filter(s=>s.owner!==OWNER_UNASSIGNED).sort((a,b)=>b.total-a.total)
+    .concat(stats.filter(s=>s.owner===OWNER_UNASSIGNED));
+  return {stats: order, total, vd};
+}
+
+function sortOwner(k) {
+  if (ownerSort.k === k) ownerSort.d *= -1;
+  else { ownerSort.k = k; ownerSort.d = (k==='rank'||k==='owner'||k==='avgRsp'||k==='avgRes'||k==='medRes') ? 1 : -1; }
+  renderOwnerTable();
+}
+
+function renderOwnerTable() {
+  const {stats, total, vd} = getOwnerStats();
+  const k = ownerSort.k, d = ownerSort.d;
+  const rows = [...stats].sort((a,b) => {
+    let va = a[k], vb = b[k];
+    if (va==null && vb==null) return 0;
+    if (va==null) return 1; if (vb==null) return -1;
+    if (typeof va === 'string') return va.localeCompare(vb) * d;
+    return (va - vb) * d;
+  });
+  const idx = {}; stats.forEach((s,i)=>idx[s.owner]=i);
+  document.getElementById('op-tbody').innerHTML = rows.map(s => `
+    <tr class="clickable" onclick="openOwnerCases('${s.owner}')" title="Click to view cases">
+      <td>${s.rank ? `<span class="op-rank r${s.rank}">${s.rank}</span>` : '<span style="color:var(--g400)">—</span>'}</td>
+      <td><span class="op-owner" style="color:${ownerColor(s.owner, idx[s.owner])}">${s.owner}</span></td>
+      <td><strong>${fmtN(s.total)}</strong></td>
+      <td>${s.share.toFixed(1)}%</td>
+      <td class="op-pct" style="color:${_pctCol(s.closedPct)}">${_pctTxt(s.closedPct)}</td>
+      <td style="color:${s.open?'#D97706':'var(--g400)'};font-weight:700">${fmtN(s.open)}</td>
+      <td style="color:${timeColor(s.avgRsp)};font-weight:600">${fmtHM(s.avgRsp)}</td>
+      <td style="color:${timeColor(s.avgRes)};font-weight:600">${fmtHM(s.avgRes)}</td>
+      <td style="color:${timeColor(s.medRes)};font-weight:600">${fmtHM(s.medRes)}</td>
+      <td class="op-pct" style="color:${_pctCol(s.rspPct)}">${_pctTxt(s.rspPct)}</td>
+      <td class="op-pct" style="color:${_pctCol(s.resPct)}">${_pctTxt(s.resPct)}</td>
+      <td style="color:var(--g500)">${fmtN(s.rated)}</td>
+      <td><span class="tag t-gray">${s.topCat}</span> <span style="font-size:11px;color:var(--g400)">${s.topCatPct.toFixed(0)}%</span></td>
+      <td>${_rating(s.resPct)}</td>
+    </tr>`).join('');
+  const t = _ownerStatsFor(vd);
+  document.getElementById('op-tfoot').innerHTML = `
+    <tr>
+      <td></td><td>Total</td><td>${fmtN(t.total)}</td><td>100%</td>
+      <td style="color:${_pctCol(t.closedPct)}">${_pctTxt(t.closedPct)}</td>
+      <td>${fmtN(t.open)}</td><td>${fmtHM(t.avgRsp)}</td><td>${fmtHM(t.avgRes)}</td><td>${fmtHM(t.medRes)}</td>
+      <td style="color:${_pctCol(t.rspPct)}">${_pctTxt(t.rspPct)}</td>
+      <td style="color:${_pctCol(t.resPct)}">${_pctTxt(t.resPct)}</td>
+      <td>${fmtN(t.rated)}</td><td></td><td>${_rating(t.resPct)}</td>
+    </tr>`;
+}
+
+function openOwnerCases(owner) {
+  const rows = getViewData().filter(r => ownerOf(r) === owner);
+  openModal('Owner: ' + owner + ' — ' + getPeriodLabel() + ' (' + fmtN(rows.length) + ' cases)', rows);
+}
+
+function renderOwnerPerf() {
+  const pane = document.getElementById('tab-owner');
+  if (!pane) return;
+  const {stats, total, vd} = getOwnerStats();
+  const months = getPeriodMonths().filter(m => vd.some(r => r.dt && r.dt.slice(0,7) === m));
+  document.getElementById('op-period').textContent = getPeriodLabel();
+
+  const assigned = stats.filter(s => s.owner !== OWNER_UNASSIGNED);
+  const unas = stats.find(s => s.owner === OWNER_UNASSIGNED);
+  const aCases = assigned.flatMap(s => s.cases);
+  const aStat = _ownerStatsFor(aCases);
+  const best = assigned.filter(s=>s.resPct!=null).sort((a,b)=>b.resPct-a.resPct || b.total-a.total)[0];
+  const top = assigned[0];
+
+  // KPI row
+  document.getElementById('op-kpi').innerHTML = `
+    <div class="kpi hi"><div class="kpi-lbl">Active Owners</div><div class="kpi-val">${assigned.length}</div>
+      <div class="kpi-sub">${getPeriodLabel()}</div></div>
+    <div class="kpi blue"><div class="kpi-lbl">Assigned Cases</div><div class="kpi-val">${fmtN(aStat.total)}</div>
+      <div class="kpi-sub">${total ? (aStat.total/total*100).toFixed(1) : 0}% of ${fmtN(total)} cases</div></div>
+    <div class="kpi yellow"><div class="kpi-lbl">Unassigned Cases</div><div class="kpi-val">${fmtN(unas ? unas.total : 0)}</div>
+      <div class="kpi-sub">${total && unas ? (unas.total/total*100).toFixed(1) : 0}% — no owner recorded</div></div>
+    <div class="kpi green"><div class="kpi-lbl">Resolve SLA (Assigned)</div><div class="kpi-val" style="color:${_pctCol(aStat.resPct)}">${_pctTxt(aStat.resPct)}</div>
+      <div class="kpi-sub">${fmtN(aStat.resP)} pass / ${fmtN(aStat.rated)} rated</div></div>
+    <div class="kpi"><div class="kpi-lbl">Avg Resolve (Assigned)</div><div class="kpi-val" style="font-size:24px">${fmtHM(aStat.avgRes)}</div>
+      <div class="kpi-sub">Median ${fmtHM(aStat.medRes)}</div></div>
+    <div class="kpi green"><div class="kpi-lbl">Top SLA Performer</div><div class="kpi-val" style="font-size:26px">${best ? best.owner : '—'}</div>
+      <div class="kpi-sub">${best ? 'Resolve SLA ' + _pctTxt(best.resPct) : 'No SLA data'}</div></div>`;
+
+  // Insights
+  const ins = [];
+  if (top) 
+  if (top) ins.push(`<b>${top.owner}</b> handled the highest volume: ${fmtN(top.total)} cases (${top.share.toFixed(1)}% of all cases in the period).`);
+  const rated = assigned.filter(s=>s.resPct!=null);
+  if (rated.length >= 2) {
+    const sorted = [...rated].sort((a,b)=>b.resPct-a.resPct);
+    const hi = sorted[0], lo = sorted[sorted.length-1];
+    if (hi.resPct - lo.resPct < 0.05) ins.push(`All ${rated.length} owners achieved the same Resolve SLA of <b>${_pctTxt(hi.resPct)}</b>.`);
+    else ins.push(`Resolve SLA ranges from <b>${_pctTxt(hi.resPct)}</b> (${hi.owner}) to <b>${_pctTxt(lo.resPct)}</b> (${lo.owner}) — a gap of ${(hi.resPct-lo.resPct).toFixed(1)} pts.`);
+    const below = rated.filter(s=>s.resPct<80);
+    ins.push(below.length ? `${below.length} owner(s) below the 80% Resolve SLA target: ${below.map(s=>`<b>${s.owner}</b> (${_pctTxt(s.resPct)})`).join(', ')}.`
+                          : `All ${rated.length} owners meet the 80% Resolve SLA target.`);
+  }
+  const slow = assigned.filter(s=>s.avgRes!=null).sort((a,b)=>b.avgRes-a.avgRes)[0];
+  if (slow && aStat.avgRes != null) ins.push(`Longest average resolve time: <b>${slow.owner}</b> at ${fmtHM(slow.avgRes)} (assigned-case average ${fmtHM(aStat.avgRes)}).`);
+  if (unas && unas.total) ins.push(`<b>${fmtN(unas.total)}</b> cases (${unas.share.toFixed(1)}%) have no owner recorded — accountability cannot be measured for these cases.`);
+  const noOwnerMonths = months.filter(m => !aCases.some(r => r.dt.slice(0,7) === m));
+  if (noOwnerMonths.length && noOwnerMonths.length < months.length)
+    ins.push(`No owner was recorded at all in ${noOwnerMonths.map(m=>monthLbl(m)).join(', ')} — owner tracking appears to start ${monthLbl(months.find(m=>!noOwnerMonths.includes(m)))}, so owner comparisons cover that period only.`);
+  const notSpec = vd.filter(r => !SLA_KPI[r.sla]).length;
+  if (notSpec) ins.push(`${fmtN(notSpec)} cases (${(notSpec/total*100).toFixed(1)}%) have SLA level "Not Specified" and are excluded from SLA %.`);
+  if (months.length >= 2) {
+    const m1 = months[months.length-2], m2 = months[months.length-1];
+    const ch = assigned.map(s => {
+      const a = _ownerStatsFor(s.cases.filter(r=>r.dt.slice(0,7)===m1)), b = _ownerStatsFor(s.cases.filter(r=>r.dt.slice(0,7)===m2));
+      return {o:s.owner, d:(a.resPct!=null&&b.resPct!=null) ? b.resPct-a.resPct : null};
+    }).filter(x=>x.d!=null);
+    if (ch.length && ch.every(x=>Math.abs(x.d)<0.05)) ins.push(`${monthLbl(m1)} → ${monthLbl(m2)}: Resolve SLA unchanged for all owners.`);
+    else if (ch.length) {
+      const up = [...ch].sort((a,b)=>b.d-a.d)[0], dn = [...ch].sort((a,b)=>a.d-b.d)[0];
+      ins.push(`${monthLbl(m1)} → ${monthLbl(m2)}: biggest Resolve SLA improvement <b>${up.o}</b> (${up.d>=0?'+':''}${up.d.toFixed(1)} pts)` +
+        (dn.o!==up.o ? `; biggest decline <b>${dn.o}</b> (${dn.d>=0?'+':''}${dn.d.toFixed(1)} pts).` : '.'));
+    }
+  }
+  document.getElementById('op-insight').innerHTML = `<h4>Key Insights</h4><ul>${ins.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+
+  renderOwnerTable();
+
+  // Charts
+  const labels = stats.map(s=>s.owner);
+  const cols = stats.map((s,i)=>ownerColor(s.owner,i));
+  mkChart('ch-op-vol',{type:'bar',
+    data:{labels,datasets:[{label:'Cases',data:stats.map(s=>s.total),backgroundColor:cols.map(c=>c+'55'),borderColor:cols,borderWidth:2,borderRadius:5}]},
+    options:{...barOpts(),plugins:{...BASE_OPTS.plugins,
+      tooltip:{callbacks:{label:c=>`Cases: ${fmtN(c.parsed.y)} (${pct(c.parsed.y,total)}%)`}},
+      datalabels:barDL(total)}}
+  });
+  const slaStats = assigned.filter(s=>s.rated>0);
+  mkChart('ch-op-sla',{type:'bar',
+    data:{labels:slaStats.map(s=>s.owner),datasets:[
+      {label:'Respond SLA %',data:slaStats.map(s=>s.rspPct!=null?+s.rspPct.toFixed(1):null),backgroundColor:'#00B2A9',borderRadius:4},
+      {label:'Resolve SLA %',data:slaStats.map(s=>s.resPct!=null?+s.resPct.toFixed(1):null),backgroundColor:'#48A23F',borderRadius:4},
+      {type:'line',label:'Target 80%',data:slaStats.map(()=>80),borderColor:'#EA7600',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false}
+    ]},
+    options:{...barOpts(true),plugins:{...BASE_OPTS.plugins,legend:{...BASE_OPTS.plugins.legend,display:true},
+      tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y}%`}},
+      datalabels:{display:ctx=>ctx.dataset.type!=='line',anchor:'end',align:'end',font:{family:'Sarabun',weight:'bold',size:11},color:'#4B5563',formatter:v=>v!=null?v+'%':''}}}
+  });
+  mkChart('ch-op-trend',{type:'bar',
+    data:{labels:months.map(m=>monthLbl(m)),datasets:stats.map((s,i)=>({
+      label:s.owner,data:months.map(m=>s.cases.filter(r=>r.dt.slice(0,7)===m).length),
+      backgroundColor:cols[i],borderRadius:3}))},
+    options:{...barOpts(true),plugins:{...BASE_OPTS.plugins,legend:{...BASE_OPTS.plugins.legend,display:true},
+      tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmtN(c.parsed.y)} cases`}},
+      datalabels:{display:true,anchor:'end',align:'end',rotation:-90,font:{family:'Sarabun',weight:'bold',size:10},color:'#2D2926',formatter:v=>v?fmtN(v):''}}}
+  });
+  const tStats = assigned.filter(s=>s.avgRes!=null||s.avgRsp!=null);
+  mkChart('ch-op-time',{type:'bar',
+    data:{labels:tStats.map(s=>s.owner),datasets:[
+      {label:'Avg Respond',data:tStats.map(s=>s.avgRsp!=null?Math.round(s.avgRsp*60):null),backgroundColor:'#00B2A9',borderRadius:4},
+      {label:'Avg Resolve',data:tStats.map(s=>s.avgRes!=null?Math.round(s.avgRes*60):null),backgroundColor:'#005B99',borderRadius:4}
+    ]},
+    options:{...barOpts(true),plugins:{...BASE_OPTS.plugins,legend:{...BASE_OPTS.plugins.legend,display:true},
+      tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmtHM(c.parsed.y/60)}`}},
+      datalabels:{display:true,anchor:'end',align:'end',font:{family:'Sarabun',weight:'bold',size:11},color:'#4B5563',formatter:v=>v!=null?fmtHM(v/60):''}},
+      scales:{...BASE_OPTS.scales,y:{...BASE_OPTS.scales.y,title:{display:true,text:'Minutes',color:'var(--g500)',font:{size:11}}}}}
+  });
+  // Category mix: top 6 categories overall + Other, stacked
+  const catTot = {}; vd.forEach(r=>{catTot[r.cat||'—']=(catTot[r.cat||'—']||0)+1;});
+  const topCats = Object.keys(catTot).sort((a,b)=>catTot[b]-catTot[a]).slice(0,6);
+  const catCols = ['#48A23F','#00B2A9','#005B99','#EA7600','#FFB81C','#84BD00','#888B8D'];
+  const catDL = {display:true,anchor:'center',align:'center',font:{family:'Sarabun',weight:'bold',size:10},color:'#FFFFFF',formatter:v=>v?fmtN(v):''};
+  const catDS = topCats.map((c,i)=>({label:c,data:stats.map(s=>s.catMap[c]||0),backgroundColor:catCols[i],datalabels:catDL}));
+  catDS.push({label:'Other',data:stats.map(s=>s.total - topCats.reduce((a,c)=>a+(s.catMap[c]||0),0)),backgroundColor:catCols[6],datalabels:catDL});
+  mkChart('ch-op-cat',{type:'bar',
+    data:{labels,datasets:catDS},
+    options:{...barOpts(true),indexAxis:'y',plugins:{...BASE_OPTS.plugins,legend:{...BASE_OPTS.plugins.legend,display:true},
+      tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmtN(c.parsed.x)}`}}},
+      scales:{...BASE_OPTS.scales,x:{...BASE_OPTS.scales.x,stacked:true},y:{...BASE_OPTS.scales.y,stacked:true}}}
+  });
+
+  // Monthly matrix
+  document.getElementById('op-mx-head').innerHTML = `<tr><th>Owner</th>${months.map(m=>`<th>${monthLbl(m)}</th>`).join('')}<th>Period Total</th></tr>`;
+  const cell = (st, prev) => {
+    if (!st.total) return '<td style="color:var(--g300)">—</td>';
+    let delta = '';
+    if (prev && prev.resPct!=null && st.resPct!=null) {
+      const dd = st.resPct - prev.resPct;
+      delta = Math.abs(dd) < 0.05 ? '<span class="mx-d" style="color:var(--g400)">= 0.0</span>' : `<span class="mx-d" style="color:${dd>=0?'#16A34A':'#DC2626'}">${dd>=0?'▲':'▼'}${Math.abs(dd).toFixed(1)}</span>`;
+    }
+    return `<td><span class="mx-n">${fmtN(st.total)}</span><br><span class="mx-p" style="color:${_pctCol(st.resPct)}">${_pctTxt(st.resPct)}</span>${delta}</td>`;
+  };
+  const mxRow = (name, cases, color) => {
+    let prev = null;
+    const cells = months.map(m => { const st = _ownerStatsFor(cases.filter(r=>r.dt.slice(0,7)===m)); const h = cell(st, prev); prev = st.total ? st : null; return h; }).join('');
+    return `<tr><td style="color:${color}">${name}</td>${cells}${cell(_ownerStatsFor(cases), null)}</tr>`;
+  };
+  document.getElementById('op-mx-body').innerHTML =
+    stats.map((s,i)=>mxRow(s.owner, s.cases, ownerColor(s.owner,i))).join('') +
+    mxRow('Total', vd, '#2D2926');
 }
 
 // ══════════════════════════════════════════
